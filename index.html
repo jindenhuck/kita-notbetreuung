@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notbetreuung Kita</title>
+<meta name="claude:search" content="Planungs-App für die Notbetreuung einer eingruppigen Kita mit Team A und Team B. Eltern melden pro Notbetreuungstag Bedarf oder keinen Bedarf, fragen frei gewordene Plätze an, tauschen Tage untereinander, und bei zu vielen Anfragen wird gelost, mit Nachrückliste. Bunte Platzanzeige pro Tag, Tauschbörse und Verwaltung für Vorstand und Admin.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141821);--ink:light-dark(#1b1e28,#f1f2f6);--mut:light-dark(#5d6272,#a6abbb);
+--line:light-dark(#e3e5ec,#2b3140);--card:light-dark(#ffffff,#1b202b);--soft:light-dark(#f5f6fa,#222837);
+--a:#ff6a3d;--aSoft:light-dark(#ffe6dc,#4a2418);--b:#2f7de1;--bSoft:light-dark(#dfeafc,#172b4a);
+--sun:#ffc531;--sunSoft:light-dark(#fff3cc,#463a12);--top:light-dark(#ffc531,#3a2f0c);--topInk:light-dark(#1b1e28,#ffe39a);
+--ok:light-dark(#11845b,#5ad19f);--bad:light-dark(#c0392b,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+header{background:var(--top);color:var(--topInk);padding:22px 0 0}
+.hrow{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,6vw,48px)}
+header .sub{font-weight:700;opacity:.8}
+.mine{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+.mine select{min-height:44px;border-radius:12px;border:2px solid currentColor;background:light-dark(#fff,#241f0d);padding:6px 12px;min-width:220px}
+nav{display:flex;gap:6px;margin-top:18px;overflow-x:auto}
+nav a{flex:none;padding:12px 18px;border-radius:14px 14px 0 0;font-weight:800;color:inherit;text-decoration:none;min-height:44px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+main{padding:24px 0 60px}
+.note{font-size:14px;color:var(--mut)}
+.banner{background:var(--sunSoft);border-radius:14px;padding:12px 16px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:20px}
+.day{border:2px solid var(--line);border-radius:22px;background:var(--card);overflow:hidden}
+.dh{display:flex;gap:12px;align-items:center;padding:16px 18px;flex-wrap:wrap}
+.dh h2{font-size:24px;flex:1 1 auto}
+.pill{font-weight:800;border-radius:999px;padding:4px 14px;font-size:15px;color:#fff;white-space:nowrap}
+.pA{background:var(--a)}.pB{background:var(--b)}
+.dA{border-color:var(--a)}.dB{border-color:var(--b)}
+.meta{padding:0 18px;font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 16px}
+.seats{display:flex;flex-wrap:wrap;gap:8px;padding:14px 18px}
+.seat{border-radius:12px;padding:7px 12px;font-weight:700;font-size:15px;border:2px solid transparent;display:inline-flex;gap:6px;align-items:center}
+.s-need.tA{background:var(--a);color:#fff}.s-need.tB{background:var(--b);color:#fff}
+.s-open.tA{border-color:var(--a);background:var(--aSoft)}.s-open.tB{border-color:var(--b);background:var(--bSoft)}
+.s-win{background:var(--sun);color:#1b1e28}
+.s-free{border:2px dashed var(--mut);color:var(--mut)}
+.s-me{box-shadow:0 0 0 3px var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);padding:0 18px 4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.act{margin:6px 18px 14px;padding:14px;border-radius:16px;background:var(--soft);border:1px solid var(--line)}
+.act b{display:block;margin-bottom:8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:800}
+.btn:hover{border-color:var(--ink)}
+.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri{background:var(--b);color:#fff;border-color:var(--b)}
+.btn.sun{background:var(--sun);color:#1b1e28;border-color:var(--sun)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.st{font-weight:800}.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}
+details.more{border-top:1px solid var(--line)}
+details.more summary{padding:12px 18px;font-weight:800;cursor:pointer;min-height:44px}
+.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;padding:0 18px 18px}
+.lists h3{font-size:16px;margin-bottom:4px}
+.lists ol,.lists ul{margin:0;padding-left:20px}
+.draw{margin:0 18px 16px;padding:14px;border-radius:16px;background:var(--sunSoft)}
+.draw p{margin:0 0 8px}
+.empty{padding:40px;text-align:center;border:2px dashed var(--line);border-radius:22px;color:var(--mut)}
+section.panel{display:grid;gap:22px}
+.box{border:2px solid var(--line);border-radius:22px;padding:18px;background:var(--card)}
+.box h2{font-size:24px;margin-bottom:12px}
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;align-items:end}
+label.f{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+label.f input,label.f select,label.f textarea{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
+.rows{display:grid;gap:8px;margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--soft);border:1px solid var(--line)}
+.row .grow{flex:1 1 180px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}
+.swap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px;border-radius:16px;border:2px solid var(--line);background:var(--card)}
+.swap .grow{flex:1 1 240px}
+.arrow{font-family:Fredoka;font-size:22px;color:var(--mut)}
+.msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:700;max-width:calc(100% - 32px);z-index:9;display:none}
+.how{margin-top:26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.how div{border-left:5px solid var(--sun);padding:4px 0 4px 14px}
+.how h3{font-size:18px;margin-bottom:2px}
+.how p{margin:0;color:var(--mut);font-size:15px}
+@media(prefers-reduced-motion:no-preference){.seat{transition:background .2s}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="hrow">
+   <div><div class="sub" id="kname">Unsere Kita</div><h1>Notbetreuung</h1></div>
+   <label class="mine"><span>Ich bin Elternteil von <span id="role" style="font-weight:600;opacity:.8"></span></span>
+    <select id="me"><option value="">Kind wählen…</option></select>
+   </label>
+  </div>
+  <nav>
+   <a href="#termine" data-v="termine">Termine</a>
+   <a href="#tausch" data-v="tausch">Tauschbörse</a>
+   <a href="#verwaltung" data-v="verwaltung">Verwaltung</a>
+  </nav>
+ </div>
+</header>
+<main class="wrap">
+ <div id="status" class="note">Daten werden geladen…</div>
+ <section id="v-termine" hidden>
+  <div id="demo"></div>
+  <div id="days" class="days"></div>
+  <details id="past" hidden style="margin-top:22px"><summary class="note" style="cursor:pointer;min-height:44px">Vergangene Tage</summary><div id="pastDays" class="days" style="margin-top:12px"></div></details>
+  <div class="how">
+   <div><h3>Rückmelden</h3><p>Kinder des Tagesteams sagen „Kommt“ oder „Kein Bedarf“. Ohne Antwort bleibt der Platz reserviert.</p></div>
+   <div><h3>Freie Plätze</h3><p>Jeder „Kein Bedarf“ macht einen Platz frei. Kinder des anderen Teams können ihn anfragen.</p></div>
+   <div><h3>Losen</h3><p>Gibt es mehr Anfragen als Plätze, wird gelost. Die Reihenfolge gilt danach als Nachrückliste.</p></div>
+   <div><h3>Tauschen</h3><p>In der Tauschbörse gibt ein Kind seinen Tag ab und bekommt dafür den Tag eines Kindes aus dem anderen Team.</p></div>
+  </div>
+ </section>
+ <section id="v-tausch" class="panel" hidden>
+  <div class="box">
+   <h2>Tausch anbieten</h2>
+   <form id="fSwap" class="grid">
+    <label class="f">Mein Kind<select id="swK"></select></label>
+    <label class="f">gibt diesen Tag ab<select id="swD1"></select></label>
+    <label class="f">und möchte dafür<select id="swD2"></select></label>
+    <label class="f">Mit wem? (optional)<select id="swK2"><option value="">Egal – offen für alle</option></select></label>
+    <button class="btn pri">Anbieten</button>
+   </form>
+   <p class="note">Wird der Tausch angenommen, sind beide Kinder an ihrem neuen Tag automatisch als „Kommt“ eingetragen.</p>
+  </div>
+  <div><h2 style="font-size:24px;margin-bottom:12px">Offene Angebote</h2><div id="swOpen" class="rows"></div></div>
+  <div><h2 style="font-size:24px;margin-bottom:12px">Vereinbarte Tausche</h2><div id="swDone" class="rows"></div></div>
+ </section>
+ <section id="v-verwaltung" class="panel" hidden>
+  <p id="noAdmin" class="banner" hidden>Nur Vorstand und Admin können Kinder und Termine ändern. Eltern melden sich unter „Termine“ und in der Tauschbörse.</p>
+  <div class="box">
+   <h2>Kita</h2>
+   <form id="fName" class="grid"><label class="f">Name der Kita<input id="inName" maxlength="60"></label><button class="btn">Speichern</button></form>
+  </div>
+  <div class="cols">
+   <div class="box">
+    <h2>Kinder</h2>
+    <form id="fKid" class="grid">
+     <label class="f">Name<input id="inKid" required maxlength="40" autocomplete="off"></label>
+     <label class="f">Team<select id="inTeam"><option>A</option><option>B</option></select></label>
+     <button class="btn pri">Hinzufügen</button>
+    </form>
+    <div id="kidRows" class="rows"></div>
+   </div>
+   <div class="box">
+    <h2>Notbetreuungstage</h2>
+    <form id="fDay" class="grid">
+     <label class="f">Datum<input type="date" id="inDate" required></label>
+     <label class="f">Team<select id="inDTeam"><option>A</option><option>B</option></select></label>
+     <label class="f">Plätze<input type="number" id="inPlaces" min="1" max="60" placeholder="= Teamgröße"></label>
+     <label class="f">Rückmeldung bis<input type="datetime-local" id="inDead"></label>
+     <label class="f" style="grid-column:1/-1">Hinweis<input id="inNote" maxlength="120" placeholder="z. B. nur bis 14 Uhr"></label>
+     <button class="btn pri">Tag anlegen</button>
+    </form>
+    <div id="dayRows" class="rows"></div>
+   </div>
+  </div>
+ </section>
+</main>
+<div class="msg" id="msg" role="status"></div>
+<script>
+{
+const S={cfg:null,days:[],entries:{},draws:{},swaps:[]};
+let db=null,admin=false,canWrite=true,me='';
+try{me=localStorage.getItem('nb-me')||''}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const now=new Date();const today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const fmt=d=>new Date(d+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'long'});
+const fmtDT=s=>s?new Date(s).toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const kids=()=>(S.cfg?.kids||[]).filter(k=>k&&k.id);
+const kidBy=id=>kids().find(k=>k.id===id);
+const name=id=>kidBy(id)?.name||'(gelöscht)';
+const dayBy=id=>S.days.find(d=>d.id===id);
+const ent=(d,k)=>S.entries[d+'_'+k];
+let tm;const toast=t=>{const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(tm);tm=setTimeout(()=>m.style.display='none',3200)};
+
+function roster(day){
+ const base=new Set(kids().filter(k=>k.team===day.team).map(k=>k.id));
+ for(const s of S.swaps){if(s.st!=='ok')continue;
+  if(s.d1===day.id){base.delete(s.k1);base.add(s.k2)}
+  if(s.d2===day.id){base.delete(s.k2);base.add(s.k1)}}
+ const reg=[...base].filter(kidBy).sort((a,b)=>name(a).localeCompare(name(b)));
+ const st=id=>ent(day.id,id)?.s;
+ const none=reg.filter(id=>st(id)==='none'),need=reg.filter(id=>st(id)==='need'),open=reg.filter(id=>st(id)!=='none'&&st(id)!=='need');
+ const places=+day.places||kids().filter(k=>k.team===day.team).length;
+ const free=Math.max(0,places-need.length-open.length);
+ const appl=kids().map(k=>k.id).filter(id=>!base.has(id)&&st(id)==='want').sort((a,b)=>(ent(day.id,a).t||0)-(ent(day.id,b).t||0));
+ const dr=S.draws[day.id];let order=appl,late=[];
+ if(dr&&Array.isArray(dr.order)){order=dr.order.filter(id=>appl.includes(id));late=appl.filter(id=>!dr.order.includes(id));order=order.concat(late)}
+ const needDraw=!dr&&free>0&&appl.length>free;
+ const winners=needDraw?[]:order.slice(0,free);
+ const waiting=order.slice(winners.length);
+ return {base,reg,none,need,open,places,free,appl,order,late,dr,needDraw,winners,waiting};
+}
+
+function seatHtml(day,r){
+ const t='t'+day.team;const m=id=>id===me?' s-me':'';
+ let h=r.need.map(id=>`<span class="seat s-need ${t}${m(id)}">${esc(name(id))}</span>`).join('')
+  +r.open.map(id=>`<span class="seat s-open ${t}${m(id)}" title="noch keine Rückmeldung">${esc(name(id))} ?</span>`).join('')
+  +r.winners.map(id=>`<span class="seat s-win${m(id)}">${esc(name(id))}</span>`).join('');
+ const left=Math.max(0,r.places-r.need.length-r.open.length-r.winners.length);
+ h+=Array.from({length:left},()=>'<span class="seat s-free">frei</span>').join('');
+ const over=r.need.length+r.open.length-r.places;
+ if(over>0)h+=`<span class="seat st bad">${over} zu viel</span>`;
+ return h;
+}
+
+function myAction(day,r){
+ if(!me||!kidBy(me))return `<div class="act"><b>Wähle oben dein Kind, um dich zurückzumelden.</b></div>`;
+ const n=esc(name(me)),e=ent(day.id,me),s=e?.s;
+ const past=day.date<today;
+ const dis=past||!canWrite?' disabled':'';
+ if(r.base.has(me)){
+  const sw=S.swaps.find(x=>x.st==='ok'&&x.d1!==day.id&&x.d2===day.id&&x.k1===me||x.st==='ok'&&x.d1===day.id&&x.k2===me);
+  return `<div class="act"><b>${n} gehört an diesem Tag zur Gruppe${sw?' (durch Tausch)':''}.</b>
+  <div class="btns"><button class="btn${s==='need'?' on':''}" data-set="need" data-d="${esc(day.id)}"${dis}>Kommt</button>
+  <button class="btn${s==='none'?' on':''}" data-set="none" data-d="${esc(day.id)}"${dis}>Kein Bedarf – Platz freigeben</button>
+  ${!past&&!sw?`<button class="btn" data-swap="${esc(day.id)}">Tauschen…</button>`:''}</div>
+  <p class="note" style="margin:8px 0 0">${s?(s==='need'?'Rückmeldung: kommt.':'Rückmeldung: kein Bedarf. Möchtet ihr doch kommen? Regelkinder haben Vorrang vor Losplätzen.'):'Noch keine Rückmeldung – der Platz ist bis dahin reserviert.'}</p></div>`;
+ }
+ let stat='';
+ if(s==='want'){
+  const i=r.order.indexOf(me);
+  if(r.winners.includes(me))stat='<span class="st ok">Platz bekommen!</span>';
+  else if(r.needDraw)stat=`<span class="st">Anfrage gestellt – es wird gelost (${r.appl.length} Anfragen für ${r.free} Plätze).</span>`;
+  else stat=`<span class="st">Nachrückliste: Platz ${i-r.winners.length+1}</span>`;
+ }
+ return `<div class="act"><b>${n} ist in Team ${esc(kidBy(me).team)} – an diesem Tag nur über einen freien Platz.</b>
+ <div class="btns">${s==='want'?`<button class="btn" data-set="" data-d="${esc(day.id)}"${dis}>Anfrage zurückziehen</button>`:`<button class="btn sun" data-set="want" data-d="${esc(day.id)}"${dis}>Freien Platz anfragen</button>`}</div>
+ ${stat?`<p style="margin:8px 0 0">${stat}</p>`:''}</div>`;
+}
+
+function drawHtml(day,r){
+ if(r.needDraw){
+  const early=day.deadline&&new Date(day.deadline)>new Date();
+  return `<div class="draw"><p><b>${r.appl.length} Anfragen für ${r.free} freie${r.free===1?'n Platz':' Plätze'}.</b> ${early?`Gelost wird nach der Rückmeldefrist (${esc(fmtDT(day.deadline))}).`:'Jetzt kann gelost werden – das Ergebnis sehen alle sofort.'}</p>
+  <button class="btn sun" data-draw="${esc(day.id)}"${(early&&!admin)||!canWrite?' disabled':''}>Jetzt losen</button></div>`;
+ }
+ if(r.dr)return `<div class="draw"><p><b>Gelost am ${esc(fmtDT(r.dr.at))}.</b> Die Reihenfolge ist zugleich die Nachrückliste${r.late.length?'; spätere Anfragen stehen hinten an':''}.</p>${admin?`<button class="btn sm" data-undraw="${esc(day.id)}">Losergebnis zurücksetzen</button>`:''}</div>`;
+ return '';
+}
+
+function list(title,ids,ol){return `<div><h3>${title} (${ids.length})</h3>${ids.length?`<${ol?'ol':'ul'}>${ids.map(id=>`<li>${esc(name(id))}</li>`).join('')}</${ol?'ol':'ul'}>`:'<span class="note">–</span>'}</div>`}
+
+function dayCard(day){
+ const r=roster(day);
+ return `<article class="day d${esc(day.team)}">
+ <div class="dh"><h2>${esc(fmt(day.date))}</h2><span class="pill p${esc(day.team)}">Team ${esc(day.team)}</span></div>
+ <div class="meta"><span><b>${r.need.length+r.open.length+r.winners.length}</b> von ${r.places} Plätzen belegt</span>${day.deadline?`<span>Rückmeldung bis ${esc(fmtDT(day.deadline))}</span>`:''}${day.note?`<span>${esc(day.note)}</span>`:''}</div>
+ <div class="seats">${seatHtml(day,r)}</div>
+ <div class="legend"><span><i style="background:var(--${day.team==='A'?'a':'b'})"></i>kommt</span><span><i style="border:2px solid var(--${day.team==='A'?'a':'b'})"></i>noch offen</span><span><i style="background:var(--sun)"></i>freier Platz vergeben</span><span><i style="border:2px dashed var(--mut)"></i>frei</span></div>
+ ${myAction(day,r)}
+ ${drawHtml(day,r)}
+ <details class="more"><summary>Alle Rückmeldungen</summary>
+  <div class="lists">${list('Kommt',r.need)}${list('Noch offen',r.open)}${list('Kein Bedarf',r.none)}${list('Freier Platz',r.winners)}${list(r.needDraw?'Anfragen (Los steht aus)':'Nachrückliste',r.needDraw?r.appl:r.waiting,!r.needDraw)}</div>
+  <div style="padding:0 18px 18px"><button class="btn sm" data-copy="${esc(day.id)}">Übersicht als Text kopieren</button></div>
+ </details></article>`;
+}
+
+function renderDays(){
+ const up=S.days.filter(d=>d.date>=today),past=S.days.filter(d=>d.date<today).reverse();
+ $('#days').innerHTML=up.length?up.map(dayCard).join(''):`<div class="empty">${kids().length?'Gerade sind keine Notbetreuungstage geplant.':'Vorstand oder Admin haben noch keine Kinder und Termine eingetragen.'}${admin?' <br><a href="#verwaltung">Zur Verwaltung</a>':''}</div>`;
+ $('#past').hidden=!past.length;$('#pastDays').innerHTML=past.map(dayCard).join('');
+ $('#demo').innerHTML=S.cfg?.demo?`<div class="banner"><span>Das sind Beispieldaten, damit ihr seht, wie es funktioniert.</span>${admin?'<button class="btn sm" id="clearDemo">Beispieldaten löschen</button>':''}</div>`:'';
+}
+
+function renderMe(){
+ const sel=$('#me');const ks=[...kids()].sort((a,b)=>a.name.localeCompare(b.name));
+ sel.innerHTML='<option value="">Kind wählen…</option>'+['A','B'].map(t=>`<optgroup label="Team ${t}">${ks.filter(k=>k.team===t).map(k=>`<option value="${esc(k.id)}">${esc(k.name)}</option>`).join('')}</optgroup>`).join('');
+ sel.value=kidBy(me)?me:'';
+ $('#kname').textContent=S.cfg?.name||'Unsere Kita';
+}
+
+function swapRow(s){
+ const mine=me&&(s.k1===me||s.k2===me);
+ const d1=dayBy(s.d1),d2=dayBy(s.d2);if(!d1||!d2)return '';
+ let act='';
+ if(s.st==='open'){
+  if(s.k1===me)act=`<button class="btn sm" data-swx="${esc(s.id)}">Zurückziehen</button>`;
+  else if(me&&kidBy(me)){
+   const r1=roster(d1),r2=roster(d2);
+   const ok=r2.base.has(me)&&!r1.base.has(me)&&(!s.k2||s.k2===me)&&d1.date>=today&&d2.date>=today;
+   act=ok?`<button class="btn sm pri" data-swa="${esc(s.id)}">Annehmen für ${esc(name(me))}</button>`:`<span class="note">${s.k2?'Gezielte Anfrage':'Passt für Kinder, die am '+esc(fmt(d2.date))+' dran sind'}</span>`;
+  }
+ }else if(mine||admin)act=`<button class="btn sm" data-swu="${esc(s.id)}">Tausch rückgängig</button>`;
+ return `<div class="swap"><div class="grow"><b>${esc(name(s.k1))}</b> gibt <b>${esc(fmt(d1.date))}</b> ab <span class="arrow">⇄</span> möchte <b>${esc(fmt(d2.date))}</b>${s.k2?` · ${s.st==='ok'?'getauscht mit':'Anfrage an'} <b>${esc(name(s.k2))}</b>`:''}</div>${act}</div>`;
+}
+
+function renderSwaps(){
+ const live=s=>{const a=dayBy(s.d1),b=dayBy(s.d2);return a&&b&&(a.date>=today||b.date>=today)};
+ const open=S.swaps.filter(s=>s.st==='open'&&live(s)),done=S.swaps.filter(s=>s.st==='ok'&&live(s));
+ $('#swOpen').innerHTML=open.map(swapRow).join('')||'<div class="empty">Keine offenen Tauschangebote.</div>';
+ $('#swDone').innerHTML=done.map(swapRow).join('')||'<div class="note">Noch keine.</div>';
+ const k=kidBy(me),up=S.days.filter(d=>d.date>=today);
+ $('#swK').innerHTML=k?`<option value="${esc(k.id)}">${esc(k.name)}</option>`:'<option value="">Erst oben dein Kind wählen</option>';
+ const keep=(id,v)=>{const el=$(id);const o=el.value;el.innerHTML=v;if([...el.options].some(x=>x.value===o))el.value=o};
+ keep('#swD1',k?up.filter(d=>roster(d).base.has(k.id)).map(d=>`<option value="${esc(d.id)}">${esc(fmt(d.date))} (Team ${esc(d.team)})</option>`).join('')||'<option value="">Kein eigener Tag</option>':'');
+ keep('#swD2',k?up.filter(d=>!roster(d).base.has(k.id)).map(d=>`<option value="${esc(d.id)}">${esc(fmt(d.date))} (Team ${esc(d.team)})</option>`).join('')||'<option value="">Kein anderer Tag</option>':'');
+ const d2=dayBy($('#swD2').value);
+ keep('#swK2','<option value="">Egal – offen für alle</option>'+(d2?roster(d2).reg.filter(id=>id!==me).map(id=>`<option value="${esc(id)}">${esc(name(id))}</option>`).join(''):''));
+}
+
+function renderAdmin(){
+ $('#noAdmin').hidden=admin;
+ for(const el of document.querySelectorAll('#v-verwaltung form button,#v-verwaltung form input,#v-verwaltung form select'))el.disabled=!admin;
+ if(document.activeElement!==$('#inName'))$('#inName').value=S.cfg?.name||'';
+ const ks=[...kids()].sort((a,b)=>a.team.localeCompare(b.team)||a.name.localeCompare(b.name));
+ $('#kidRows').innerHTML=ks.map(k=>`<div class="row"><span class="pill p${esc(k.team)}">${esc(k.team)}</span><span class="grow">${esc(k.name)}</span>${admin?`<button class="btn sm" data-kt="${esc(k.id)}">Team wechseln</button><button class="btn sm" data-kd="${esc(k.id)}">Entfernen</button>`:''}</div>`).join('')||'<p class="note">Noch keine Kinder.</p>';
+ const cnt=t=>kids().filter(k=>k.team===t).length;
+ if(ks.length)$('#kidRows').insertAdjacentHTML('afterbegin',`<p class="note" style="margin:0">Team A: ${cnt('A')} Kinder · Team B: ${cnt('B')} Kinder</p>`);
+ $('#dayRows').innerHTML=[...S.days].reverse().map(d=>`<div class="row"><span class="pill p${esc(d.team)}">${esc(d.team)}</span><span class="grow">${esc(fmt(d.date))}${d.places?` · ${+d.places} Plätze`:''}</span>${admin?`<button class="btn sm" data-dd="${esc(d.id)}">Löschen</button>`:''}</div>`).join('')||'<p class="note">Noch keine Tage.</p>';
+}
+
+function render(){renderMe();renderDays();renderSwaps();renderAdmin()}
+
+function route(){
+ const v=['termine','tausch','verwaltung'].includes(location.hash.slice(1))?location.hash.slice(1):'termine';
+ for(const s of ['termine','tausch','verwaltung'])$('#v-'+s).hidden=s!==v;
+ for(const a of document.querySelectorAll('nav a'))a.toggleAttribute('aria-current',a.dataset.v===v);
+}
+addEventListener('hashchange',route);route();
+
+async function guard(fn){
+ if(!db){toast('Keine Verbindung zur Datenbank.');return}
+ try{await fn()}catch(e){
+  if(e?.code==='invalid_argument'){toast('Speichern nicht erlaubt – du hast nur Leserechte.')}
+  else toast('Speichern fehlgeschlagen, bitte nochmal versuchen.');
+  console.error(e)}
+}
+const saveCfg=c=>guard(()=>db.doc('config/main').set(c));
+const cfgCopy=()=>({name:S.cfg?.name||'',kids:kids().map(k=>({...k})),...(S.cfg?.demo?{demo:true}:{})});
+const rid=p=>p+Math.random().toString(36).slice(2,10);
+
+$('#me').onchange=e=>{me=e.target.value;try{localStorage.setItem('nb-me',me)}catch(_){}render()};
+
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if('set' in d){
+  const id=d.d+'_'+me,day=dayBy(d.d);
+  if(d.set==='need'&&day){const r=roster(day);if(r.free===0&&ent(d.d,me)?.s==='none'&&r.winners.length)toast('Hinweis: Damit rückt ein vergebener Losplatz wieder auf die Nachrückliste.')}
+  await guard(()=>d.set?db.doc('entries/'+id).set({day:d.d,kid:me,s:d.set,t:Date.now()}):db.doc('entries/'+id).delete());
+ }
+ if(d.swap){location.hash='tausch';setTimeout(()=>{$('#swD1').value=d.swap;renderSwaps()},0)}
+ if(d.draw)await guard(async()=>{
+  const ref=db.doc('draws/'+d.draw);
+  const l=await ref.acquire({holder:rid('h'),ttlMs:8000});
+  if(!l.acquired){toast('Es wird gerade schon gelost…');return}
+  const cur=await ref.get();if(cur.exists&&cur.data().order){toast('Wurde bereits gelost.');return}
+  const r=roster(dayBy(d.draw));const a=[...r.appl];
+  for(let i=a.length-1;i>0;i--){const x=new Uint32Array(1);crypto.getRandomValues(x);const j=x[0]%(i+1);[a[i],a[j]]=[a[j],a[i]]}
+  await ref.set({order:a,at:new Date().toISOString(),free:r.free});toast('Gelost! Das Ergebnis steht jetzt bei allen.');
+ });
+ if(d.undraw)await guard(()=>db.doc('draws/'+d.undraw).delete());
+ if(d.copy){
+  const day=dayBy(d.copy),r=roster(day);
+  const t=`Notbetreuung ${fmt(day.date)} (Team ${day.team}, ${r.places} Plätze)\nKommt: ${r.need.map(name).join(', ')||'–'}\nNoch offen: ${r.open.map(name).join(', ')||'–'}\nKein Bedarf: ${r.none.map(name).join(', ')||'–'}\nFreie Plätze an: ${r.winners.map(name).join(', ')||'–'}\n${r.needDraw?'Anfragen (Los steht aus)':'Nachrückliste'}: ${(r.needDraw?r.appl:r.waiting).map(name).join(', ')||'–'}`;
+  try{await navigator.clipboard.writeText(t);toast('Kopiert – z. B. in den Eltern-Chat einfügen.')}catch(_){toast('Kopieren ging nicht.')}
+ }
+ if(d.swx)await guard(()=>db.doc('swaps/'+d.swx).update({st:'x'}));
+ if(d.swu)await guard(async()=>{
+  const s=S.swaps.find(x=>x.id===d.swu);await db.doc('swaps/'+d.swu).update({st:'x'});
+  for(const id of [s.d1+'_'+s.k2,s.d2+'_'+s.k1])await db.doc('entries/'+id).delete();
+  toast('Tausch aufgehoben.');
+ });
+ if(d.swa)await guard(async()=>{
+  const ref=db.doc('swaps/'+d.swa);
+  const l=await ref.acquire({holder:rid('h'),ttlMs:8000});if(!l.acquired){toast('Jemand nimmt gerade an…');return}
+  const cur=(await ref.get()).data();if(!cur||cur.st!=='open'){toast('Das Angebot ist nicht mehr offen.');return}
+  await ref.set({...cur,k2:me,st:'ok',ta:Date.now()});
+  await db.doc('entries/'+cur.d1+'_'+me).set({day:cur.d1,kid:me,s:'need',t:Date.now()});
+  await db.doc('entries/'+cur.d2+'_'+cur.k1).set({day:cur.d2,kid:cur.k1,s:'need',t:Date.now()});
+  toast('Tausch vereinbart!');
+ });
+ if(d.kt){const c=cfgCopy();const k=c.kids.find(x=>x.id===d.kt);k.team=k.team==='A'?'B':'A';await saveCfg(c)}
+ if(d.kd){const c=cfgCopy();c.kids=c.kids.filter(x=>x.id!==d.kd);await saveCfg(c)}
+ if(d.dd)await guard(()=>db.doc('days/'+d.dd).delete());
+ if(b.id==='clearDemo')await guard(async()=>{
+  for(const c of ['entries','swaps','draws','days']){const q=await db.collection(c).get();for(const x of q.docs)await db.doc(c+'/'+x.id).delete()}
+  await db.doc('config/main').set({name:'',kids:[]});toast('Leer – jetzt eure Kinder und Tage eintragen.');location.hash='verwaltung';
+ });
+});
+
+$('#swD2').onchange=renderSwaps;
+$('#fSwap').onsubmit=e=>{e.preventDefault();const k=$('#swK').value,d1=$('#swD1').value,d2=$('#swD2').value;
+ if(!k||!d1||!d2){toast('Bitte Kind und beide Tage wählen.');return}
+ const id=rid('s');guard(()=>db.doc('swaps/'+id).set({k1:k,d1,d2,k2:$('#swK2').value||null,st:'open',t:Date.now()}).then(()=>toast('Angebot steht in der Tauschbörse.')))};
+$('#fName').onsubmit=e=>{e.preventDefault();const c=cfgCopy();c.name=$('#inName').value.trim();saveCfg(c)};
+$('#fKid').onsubmit=e=>{e.preventDefault();const n=$('#inKid').value.trim();if(!n)return;const c=cfgCopy();c.kids.push({id:rid('k'),name:n,team:$('#inTeam').value});saveCfg(c);$('#inKid').value='';$('#inKid').focus()};
+$('#fDay').onsubmit=e=>{e.preventDefault();const date=$('#inDate').value;if(!date)return;
+ guard(()=>db.doc('days/'+date).set({date,team:$('#inDTeam').value,places:+$('#inPlaces').value||null,deadline:$('#inDead').value||'',note:$('#inNote').value.trim()}).then(()=>{toast("Tag angelegt.");$('#inDTeam').value=$('#inDTeam').value==='A'?'B':'A'}))};
+
+render();
+
+(async()=>{
+ const c=window.claude;
+ const [d,u]=await Promise.all([c?.use?.('db'),c?.use?.('user')]);
+ db=d||null;
+ if(!db){$('#status').textContent='Die gemeinsame Datenbank ist hier nicht erreichbar. Bitte angemeldet in Claude öffnen.';return}
+ try{admin=!!(await u?.canEdit?.());const own=!!(await u?.isOwner?.());$('#role').textContent=own?'· Rolle: Admin':admin?'· Rolle: Vorstand':'';const w=await u?.can?.('data.write');if(w===false)canWrite=false}catch(_){}
+ const timer=setTimeout(()=>{$('#status').textContent='Die Daten sind noch nicht erreichbar – eventuell ist die Anzeige nicht aktuell.'},10000);
+ const got=new Set();const done=k=>{got.add(k);if(got.size>=5){clearTimeout(timer);$('#status').textContent=canWrite?'':'Du kannst nur lesen.'}};
+ let q;const later=()=>{clearTimeout(q);q=setTimeout(render,30)};
+ const fail=e=>{clearTimeout(timer);$('#status').textContent='Verbindung unterbrochen. Seite später neu öffnen.';console.error(e)};
+ db.doc('config/main').onSnapshot(s=>{S.cfg=s.exists?s.data():null;if(!s.metadata.fromCache)done('c');later()},fail);
+ db.collection('days').onSnapshot(s=>{S.days=s.docs.map(x=>({id:x.id,...x.data()})).filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date));if(!s.metadata.fromCache)done('d');later()},fail);
+ db.collection('entries').onSnapshot(s=>{const o={};for(const x of s.docs)o[x.id]=x.data();S.entries=o;if(!s.metadata.fromCache)done('e');later()},fail);
+ db.collection('draws').onSnapshot(s=>{const o={};for(const x of s.docs)o[x.id]=x.data();S.draws=o;if(!s.metadata.fromCache)done('r');later()},fail);
+ db.collection('swaps').onSnapshot(s=>{S.swaps=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(a.t||0)-(b.t||0));if(!s.metadata.fromCache)done('s');later()},fail);
+ $('#status').textContent='Daten werden geladen…';render();
+})();
+}
+</script>
+</body>
+</html>
