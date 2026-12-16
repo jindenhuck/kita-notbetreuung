@@ -504,7 +504,7 @@ async function start(){
   const p=await q(sb.from('profiles').select('role').eq('id',session.user.id).maybeSingle());
   role=p?.role||'eltern';admin=role==='admin'||role==='vorstand';isAdmin=role==='admin';
   await loadAll();
- }catch(e){console.error(e);$('#status').textContent='Daten konnten nicht geladen werden. Bitte Seite neu laden.';started=false;return}
+ }catch(e){console.error(e);$('#status').textContent='Daten konnten nicht geladen werden. Bitte Seite neu laden. (Fehler: '+(e?.message||e)+')';started=false;return}
  $('#status').textContent='';
  if(!admin&&!myKids.length){$('#nmMail').textContent=myEmail();show('nomember');return}
  try{const saved=localStorage.getItem('nb-me');if(saved)me=saved}catch(_){}

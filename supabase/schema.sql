@@ -178,6 +178,19 @@ end $$;
 revoke execute on function public.do_draw(date), public.accept_swap(uuid, uuid), public.cancel_swap(uuid) from public, anon;
 grant execute on function public.do_draw(date), public.accept_swap(uuid, uuid), public.cancel_swap(uuid) to authenticated;
 
+-- ───────────── Grundrechte für angemeldete Nutzer ─────────────
+-- Neue Supabase-Projekte geben Tabellen nicht mehr automatisch frei. Was jemand
+-- wirklich sehen und ändern darf, entscheiden danach die Regeln (RLS) weiter unten.
+grant usage on schema public to authenticated;
+grant select, update on public.settings, public.profiles to authenticated;
+grant select, insert, update, delete on public.kids, public.kid_parents, public.days, public.entries to authenticated;
+grant select, delete on public.draws to authenticated;
+grant select, insert on public.swaps to authenticated;
+grant execute on function public.my_email(), public.my_role(), public.is_board(), public.is_member(),
+  public.my_kid(uuid), public.day_base(date) to authenticated;
+revoke all on public.settings, public.profiles, public.kids, public.kid_parents, public.days,
+  public.entries, public.draws, public.swaps from anon;
+
 -- ───────────── Zugriffsregeln (Row Level Security) ─────────────
 alter table public.settings enable row level security;
 alter table public.profiles enable row level security;
