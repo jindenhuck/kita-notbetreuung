@@ -2,7 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffc531">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notbetreuung">
 <title>Notbetreuung Kita</title>
 <meta name="description" content="Notbetreuung einer eingruppigen Kita: Rückmeldungen, freie Plätze, Losverfahren und Tauschbörse.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,7 +56,12 @@ main{padding:24px 0 60px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);padding:0 18px 4px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
 .act{margin:6px 18px 14px;padding:14px;border-radius:16px;background:var(--soft);border:1px solid var(--line)}
-.act b{display:block;margin-bottom:8px}
+.kid+.kid{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.kh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;align-items:baseline;margin-bottom:8px}
+.kh b{font-size:17px}.kh span{font-size:14px;color:var(--mut)}
+.act .btns .btn{flex:1 1 130px}
+.act p{margin:8px 0 0;font-size:14px}
+nav svg{display:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:800}
 .btn:hover{border-color:var(--ink)}
@@ -96,6 +104,23 @@ label.f input,label.f select,.row input,.row select{min-height:44px;border:2px s
 .login{max-width:520px;margin:20px auto;display:grid;gap:16px}
 .login .box{display:grid;gap:12px}
 [hidden]{display:none!important}
+@media(max-width:720px){
+ header{padding-top:14px}header .wrap{padding-bottom:14px}header h1{font-size:30px}
+ nav{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:8;background:var(--card);border-top:1px solid var(--line);gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));flex-wrap:nowrap;color:var(--mut);box-shadow:0 -4px 16px rgb(0 0 0/.06)}
+ nav a{flex:1 1 0;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px;font-size:12px;min-height:56px}
+ nav a[aria-current]{background:var(--sunSoft);color:var(--ink)}
+ nav svg{display:block}
+ main{padding-top:16px;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+ .msg{bottom:calc(86px + env(safe-area-inset-bottom))}
+ .days{gap:16px}
+ .dh{padding:14px 14px 8px}.dh h2{font-size:22px}
+ .meta,.seats,.legend{padding-left:14px;padding-right:14px}
+ .seats{padding-top:10px;padding-bottom:10px;gap:6px}.seat{padding:6px 10px}
+ .act{margin:6px 10px 12px;padding:12px}.draw{margin:0 10px 12px}
+ details.more summary{padding:12px 14px}.lists{padding:0 14px 14px}
+ .box{padding:14px;border-radius:18px}
+ .how{display:none}
+}
 </style>
 </head>
 <body>
@@ -104,14 +129,14 @@ label.f input,label.f select,.row input,.row select{min-height:44px;border:2px s
   <div class="hrow">
    <div><div class="sub" id="kname">Unsere Kita</div><h1>Notbetreuung</h1></div>
    <div id="hdrApp" hidden style="display:grid;gap:6px">
-    <label class="mine">Mein Kind<select id="me"></select></label>
+    <label class="mine" id="proxyWrap" hidden>Als Vorstand zusätzlich antworten für<select id="proxy"></select></label>
     <div class="who"><span id="whoami"></span><button class="link" id="logout">Abmelden</button></div>
    </div>
   </div>
   <nav id="nav" hidden>
-   <a href="#termine" data-v="termine">Termine</a>
-   <a href="#tausch" data-v="tausch">Tauschbörse</a>
-   <a href="#verwaltung" data-v="verwaltung" id="navAdmin" hidden>Verwaltung</a>
+   <a href="#termine" data-v="termine"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Termine</a>
+   <a href="#tausch" data-v="tausch"><svg viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>Tauschbörse</a>
+   <a href="#verwaltung" data-v="verwaltung" id="navAdmin" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Verwaltung</a>
   </nav>
   <div style="height:18px" id="navSpacer"></div>
  </div>
@@ -161,7 +186,7 @@ label.f input,label.f select,.row input,.row select{min-height:44px;border:2px s
   <div class="box">
    <h2>Tausch anbieten</h2>
    <form id="fSwap" class="grid">
-    <label class="f">Mein Kind<select id="swK" disabled></select></label>
+    <label class="f">Kind<select id="swK"></select></label>
     <label class="f">gibt diesen Tag ab<select id="swD1"></select></label>
     <label class="f">und möchte dafür<select id="swD2"></select></label>
     <label class="f">Mit wem? (optional)<select id="swK2"><option value="">Egal – offen für alle</option></select></label>
@@ -215,7 +240,8 @@ label.f input,label.f select,.row input,.row select{min-height:44px;border:2px s
 <script>
 {
 const S={cfg:{name:'',kids:[]},days:[],entries:{},draws:{},swaps:[],parents:[],profiles:[]};
-let sb=null,session=null,role='eltern',admin=false,isAdmin=false,me='',myKids=[];
+let sb=null,session=null,role='eltern',admin=false,isAdmin=false,proxy='',myKids=[];
+const actKids=()=>{const m=myKids.filter(kidBy).sort((a,b)=>name(a).localeCompare(name(b)));return admin&&kidBy(proxy)&&!m.includes(proxy)?m.concat(proxy):m};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -254,7 +280,7 @@ function roster(day){
 }
 
 function seatHtml(day,r){
- const t='t'+day.team;const m=id=>id===me?' s-me':'';
+ const t='t'+day.team,mk=actKids();const m=id=>mk.includes(id)?' s-me':'';
  let h=r.need.map(id=>`<span class="seat s-need ${t}${m(id)}">${esc(name(id))}</span>`).join('')
   +r.open.map(id=>`<span class="seat s-open ${t}${m(id)}" title="noch keine Rückmeldung">${esc(name(id))} ?</span>`).join('')
   +r.winners.map(id=>`<span class="seat s-win${m(id)}">${esc(name(id))}</span>`).join('');
@@ -265,27 +291,28 @@ function seatHtml(day,r){
  return h;
 }
 
-function myAction(day,r){
- if(!me||!kidBy(me))return '';
- const n=esc(name(me)),s=ent(day.id,me)?.s,past=day.date<today,dis=past?' disabled':'';
- if(r.base.has(me)){
-  const sw=S.swaps.find(x=>x.st==='ok'&&((x.d2===day.id&&x.k1===me)||(x.d1===day.id&&x.k2===me)));
-  return `<div class="act"><b>${n} gehört an diesem Tag zur Gruppe${sw?' (durch Tausch)':''}.</b>
-  <div class="btns"><button class="btn${s==='need'?' on':''}" data-set="need" data-d="${esc(day.id)}"${dis}>Kommt</button>
-  <button class="btn${s==='none'?' on':''}" data-set="none" data-d="${esc(day.id)}"${dis}>Kein Bedarf – Platz freigeben</button>
-  ${!past&&!sw?`<button class="btn" data-swap="${esc(day.id)}">Tauschen…</button>`:''}</div>
-  <p class="note" style="margin:8px 0 0">${s?(s==='need'?'Rückmeldung: kommt.':'Rückmeldung: kein Bedarf. Doch Bedarf? Einfach „Kommt“ wählen – Kinder des Tagesteams haben Vorrang vor Losplätzen.'):'Noch keine Rückmeldung – der Platz ist bis dahin reserviert.'}</p></div>`;
+function kidAct(day,r,kid){
+ const n=esc(name(kid)),s=ent(day.id,kid)?.s,past=day.date<today,dis=past?' disabled':'',a=`data-d="${esc(day.id)}" data-k="${esc(kid)}"`;
+ if(r.base.has(kid)){
+  const sw=S.swaps.find(x=>x.st==='ok'&&((x.d2===day.id&&x.k1===kid)||(x.d1===day.id&&x.k2===kid)));
+  const st=s==='need'?'<span class="st ok">kommt</span>':s==='none'?'<span>kein Bedarf</span>':'<span class="st">noch keine Rückmeldung</span>';
+  return `<div class="kid"><div class="kh"><b>${n}</b>${st}</div>
+  <div class="btns"><button class="btn${s==='need'?' on':''}" data-set="need" ${a}${dis}>Kommt</button>
+  <button class="btn${s==='none'?' on':''}" data-set="none" ${a}${dis}>Kein Bedarf</button></div>
+  <p class="note">${sw?'Platz durch Tausch. ':''}${s==='none'?'Platz ist freigegeben. Doch Bedarf? Einfach „Kommt“ – Kinder des Tagesteams haben Vorrang.':s==='need'?'':'Bis zur Rückmeldung bleibt der Platz reserviert.'}${!past&&!sw?` <button class="link" data-swap="${esc(day.id)}" data-k="${esc(kid)}">Tag tauschen…</button>`:''}</p></div>`;
  }
- let stat='';
+ let stat='<span>anderes Team</span>';
  if(s==='want'){
-  const i=r.order.indexOf(me);
-  if(r.winners.includes(me))stat='<span class="st ok">Platz bekommen!</span>';
-  else if(r.needDraw)stat=`<span class="st">Anfrage gestellt – es wird gelost (${r.appl.length} Anfragen für ${r.free} ${r.free===1?'Platz':'Plätze'}).</span>`;
-  else stat=`<span class="st">Nachrückliste: Platz ${i-r.winners.length+1}</span>`;
+  const i=r.order.indexOf(kid);
+  stat=r.winners.includes(kid)?'<span class="st ok">Platz bekommen!</span>':r.needDraw?`<span class="st">angefragt – Los steht aus</span>`:`<span class="st">Nachrückliste Platz ${i-r.winners.length+1}</span>`;
  }
- return `<div class="act"><b>${n} ist in Team ${esc(kidBy(me).team)} – an diesem Tag nur über einen freien Platz.</b>
- <div class="btns">${s==='want'?`<button class="btn" data-set="" data-d="${esc(day.id)}"${dis}>Anfrage zurückziehen</button>`:`<button class="btn sun" data-set="want" data-d="${esc(day.id)}"${dis}>Freien Platz anfragen</button>`}</div>
- ${stat?`<p style="margin:8px 0 0">${stat}</p>`:''}</div>`;
+ return `<div class="kid"><div class="kh"><b>${n}</b>${stat}</div>
+ <div class="btns">${s==='want'?`<button class="btn" data-set="" ${a}${dis}>Anfrage zurückziehen</button>`:`<button class="btn sun" data-set="want" ${a}${dis}>Freien Platz anfragen</button>`}</div>
+ ${s==='want'&&r.needDraw?`<p class="note">${r.appl.length} Anfragen für ${r.free} ${r.free===1?'Platz':'Plätze'} – es wird gelost.</p>`:''}</div>`;
+}
+function myAction(day,r){
+ const ks=actKids();if(!ks.length)return '';
+ return `<div class="act">${ks.map(k=>kidAct(day,r,k)).join('')}</div>`;
 }
 
 function drawHtml(day,r){
@@ -324,13 +351,15 @@ function renderDays(){
 
 function renderHeader(){
  $('#kname').textContent=S.cfg.name||'Unsere Kita';
- const sel=$('#me');const mine=myKids.map(kidBy).filter(Boolean);
- const others=admin?[...kids()].filter(k=>!myKids.includes(k.id)).sort((a,b)=>a.name.localeCompare(b.name)):[];
- const opt=k=>`<option value="${esc(k.id)}">${esc(k.name)} (Team ${esc(k.team)})</option>`;
- sel.innerHTML=(mine.length?'':'<option value="">Kein eigenes Kind</option>')+mine.map(opt).join('')+(others.length?`<optgroup label="Als Vorstand für …">${others.map(opt).join('')}</optgroup>`:'');
- if(!kidBy(me)||(!admin&&!myKids.includes(me)))me=mine[0]?.id||'';
- sel.value=me;
- $('#whoami').textContent=`${myEmail()} · ${role==='admin'?'Admin':role==='vorstand'?'Vorstand':'Eltern'}`;
+ const mine=myKids.filter(kidBy).map(name).sort((a,b)=>a.localeCompare(b));
+ $('#whoami').textContent=`${myEmail()} · ${role==='eltern'?'Eltern':(role==='admin'?'Admin':'Vorstand')+(mine.length?' · Eltern':'')}${mine.length?' von '+mine.join(', '):''}`;
+ $('#proxyWrap').hidden=!admin;
+ if(admin){
+  const others=[...kids()].filter(k=>!myKids.includes(k.id)).sort((a,b)=>a.name.localeCompare(b.name));
+  $('#proxy').innerHTML='<option value="">— niemand —</option>'+others.map(k=>`<option value="${esc(k.id)}">${esc(k.name)} (Team ${esc(k.team)})</option>`).join('');
+  if(!others.some(k=>k.id===proxy))proxy='';
+  $('#proxy').value=proxy;
+ }
 }
 
 function swapRow(s){
@@ -339,9 +368,11 @@ function swapRow(s){
  let act='';
  if(s.st==='open'){
   if(mineK(s.k1))act=`<button class="btn sm" data-swx="${esc(s.id)}">Zurückziehen</button>`;
-  if(me&&kidBy(me)&&me!==s.k1){
-   const ok=roster(d2).base.has(me)&&!roster(d1).base.has(me)&&(!s.k2||s.k2===me)&&d1.date>=today&&d2.date>=today;
-   act+=ok?` <button class="btn sm pri" data-swa="${esc(s.id)}">Annehmen für ${esc(name(me))}</button>`:'';
+  const r1=roster(d1),r2=roster(d2);
+  for(const k of actKids()){
+   if(k===s.k1)continue;
+   const ok=r2.base.has(k)&&!r1.base.has(k)&&(!s.k2||s.k2===k)&&d1.date>=today&&d2.date>=today;
+   if(ok)act+=` <button class="btn sm pri" data-swa="${esc(s.id)}" data-k="${esc(k)}">Annehmen für ${esc(name(k))}</button>`;
   }
   if(!act)act=`<span class="note">${s.k2?'Gezielte Anfrage':'Passt für Kinder, die am '+esc(fmt(d2.date))+' dran sind'}</span>`;
  }else if(mineK(s.k1)||mineK(s.k2))act=`<button class="btn sm" data-swx="${esc(s.id)}">Tausch rückgängig</button>`;
@@ -352,14 +383,14 @@ function renderSwaps(){
  const live=s=>{const a=dayBy(s.d1),b=dayBy(s.d2);return a&&b&&(a.date>=today||b.date>=today)};
  $('#swOpen').innerHTML=S.swaps.filter(s=>s.st==='open'&&live(s)).map(swapRow).join('')||'<div class="empty">Keine offenen Tauschangebote.</div>';
  $('#swDone').innerHTML=S.swaps.filter(s=>s.st==='ok'&&live(s)).map(swapRow).join('')||'<div class="note">Noch keine.</div>';
- const k=kidBy(me),up=S.days.filter(d=>d.date>=today);
- $('#swK').innerHTML=k?`<option value="${esc(k.id)}">${esc(k.name)}</option>`:'<option value="">Kein Kind gewählt</option>';
  const keep=(id,v)=>{const el=$(id);const o=el.value;el.innerHTML=v;if([...el.options].some(x=>x.value===o))el.value=o};
+ const ak=actKids();keep('#swK',ak.map(id=>`<option value="${esc(id)}">${esc(name(id))}</option>`).join('')||'<option value="">Kein Kind</option>');
+ const k=kidBy($('#swK').value),up=S.days.filter(d=>d.date>=today);
  const opt=d=>`<option value="${esc(d.id)}">${esc(fmt(d.date))} (Team ${esc(d.team)})</option>`;
  keep('#swD1',k?up.filter(d=>roster(d).base.has(k.id)).map(opt).join('')||'<option value="">Kein eigener Tag</option>':'');
  keep('#swD2',k?up.filter(d=>!roster(d).base.has(k.id)).map(opt).join('')||'<option value="">Kein anderer Tag</option>':'');
  const d2=dayBy($('#swD2').value);
- keep('#swK2','<option value="">Egal – offen für alle</option>'+(d2?roster(d2).reg.filter(id=>id!==me).map(id=>`<option value="${esc(id)}">${esc(name(id))}</option>`).join(''):''));
+ keep('#swK2','<option value="">Egal – offen für alle</option>'+(d2?roster(d2).reg.filter(id=>id!==k?.id).map(id=>`<option value="${esc(id)}">${esc(name(id))}</option>`).join(''):''));
 }
 
 function renderAdmin(){
@@ -388,7 +419,7 @@ function route(){
  if(!['termine','tausch','verwaltung'].includes(v)||(v==='verwaltung'&&!admin))v='termine';
  show(v);
 }
-addEventListener('hashchange',route);
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 
 /* ───── Daten ───── */
 async function q(p){const {data,error}=await p;if(error)throw error;return data}
@@ -431,7 +462,8 @@ async function act(fn,ok){
 const run=async p=>{const {error}=await p;if(error)throw error};
 
 /* ───── Aktionen ───── */
-$('#me').onchange=e=>{me=e.target.value;try{localStorage.setItem('nb-me',me)}catch(_){}render()};
+$('#proxy').onchange=e=>{proxy=e.target.value;try{localStorage.setItem('nb-proxy',proxy)}catch(_){}render()};
+$('#swK').onchange=renderSwaps;
 
 /* ───── Teilen (Signal & Co.) ───── */
 const appLink=()=>location.origin+location.pathname;
@@ -463,15 +495,15 @@ async function shareText(t){
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if('set' in d){const k=me,day=d.d;
+ if('set' in d){const k=d.k,day=d.d;
   act(()=>run(d.set?sb.from('entries').upsert({day_id:day,kid_id:k,status:d.set}):sb.from('entries').delete().eq('day_id',day).eq('kid_id',k)));}
- if(d.swap){location.hash='tausch';setTimeout(()=>{$('#swD1').value=d.swap;renderSwaps()},0)}
+ if(d.swap){location.hash='tausch';setTimeout(()=>{$('#swK').value=d.k;renderSwaps();$('#swD1').value=d.swap;renderSwaps();scrollTo(0,0)},0)}
  if(d.draw)act(()=>run(sb.rpc('do_draw',{p_day:d.draw})),'Gelost! Das Ergebnis sehen jetzt alle.');
  if(d.undraw)act(()=>run(sb.from('draws').delete().eq('day_id',d.undraw)),'Losergebnis zurückgesetzt.');
  if(d.share)shareText(statusText(dayBy(d.share)));
  if(d.ann)shareText(announceText(dayBy(d.ann)));
  if(d.swx)act(()=>run(sb.rpc('cancel_swap',{p_id:d.swx})),'Erledigt.');
- if(d.swa)act(()=>run(sb.rpc('accept_swap',{p_id:d.swa,p_kid:me})),'Tausch vereinbart!');
+ if(d.swa)act(()=>run(sb.rpc('accept_swap',{p_id:d.swa,p_kid:d.k})),'Tausch vereinbart!');
  if(d.kt){const k=kidBy(d.kt);act(()=>run(sb.from('kids').update({team:k.team==='A'?'B':'A'}).eq('id',d.kt)))}
  if(d.kd){
   if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich entfernen?';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Entfernen'}},4000);return}
@@ -532,7 +564,7 @@ async function start(){
  }catch(e){console.error(e);$('#status').textContent='Daten konnten nicht geladen werden. Bitte Seite neu laden. (Fehler: '+(e?.message||e)+')';started=false;return}
  $('#status').textContent='';
  if(!admin&&!myKids.length){$('#nmMail').textContent=myEmail();show('nomember');return}
- try{const saved=localStorage.getItem('nb-me');if(saved)me=saved}catch(_){}
+ try{proxy=localStorage.getItem('nb-proxy')||''}catch(_){}
  $('#hdrApp').hidden=false;$('#nav').hidden=false;$('#navSpacer').hidden=true;$('#navAdmin').hidden=!admin;
  render();route();
  channel=sb.channel('alles').on('postgres_changes',{event:'*',schema:'public'},soon).subscribe();
