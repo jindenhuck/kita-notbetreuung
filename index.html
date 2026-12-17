@@ -310,9 +310,9 @@ function dayCard(day){
  <div class="legend"><span><i style="background:var(--${c})"></i>kommt</span><span><i style="border:2px solid var(--${c})"></i>noch offen</span><span><i style="background:var(--sun)"></i>freier Platz vergeben</span><span><i style="border:2px dashed var(--mut)"></i>frei</span></div>
  ${myAction(day,r)}
  ${drawHtml(day,r)}
+ <div class="btns" style="padding:0 18px 14px"><button class="btn sm" data-share="${esc(day.id)}">In Signal teilen</button>${admin&&day.date>=today?`<button class="btn sm" data-ann="${esc(day.id)}">Termin ankündigen</button>`:''}</div>
  <details class="more"><summary>Alle Rückmeldungen</summary>
   <div class="lists">${list('Kommt',r.need)}${list('Noch offen',r.open)}${list('Kein Bedarf',r.none)}${list('Freier Platz',r.winners)}${list(r.needDraw?'Anfragen (Los steht aus)':'Nachrückliste',r.needDraw?r.appl:r.waiting,!r.needDraw)}</div>
-  <div style="padding:0 18px 18px"><button class="btn sm" data-copy="${esc(day.id)}">Übersicht als Text kopieren</button></div>
  </details></article>`;
 }
 
@@ -374,7 +374,7 @@ function renderAdmin(){
   <button class="btn sm" data-kt="${esc(k.id)}">Team wechseln</button><button class="btn sm" data-kd="${esc(k.id)}">Entfernen</button>
   <div class="mails">${ms.map(p=>`<span class="mail">${esc(p.email)}<button title="Adresse entfernen" aria-label="${esc(p.email)} entfernen" data-pd="${esc(k.id)}" data-pe="${esc(p.email)}">×</button></span>`).join('')||'<span class="note">Noch keine Eltern-Adresse</span>'}</div>
   <form class="addmail" data-pk="${esc(k.id)}"><input type="email" placeholder="E-Mail eines Elternteils" aria-label="E-Mail für ${esc(k.name)}" required><button class="btn sm">Hinzufügen</button></form></div>`}).join('');
- $('#dayRows').innerHTML=[...S.days].reverse().slice(0,30).map(d=>`<div class="row"><span class="pill p${esc(d.team)}">${esc(d.team)}</span><span class="grow">${esc(fmt(d.date))}${d.places?` · ${+d.places} Plätze`:''}${d.deadline?` · Frist ${esc(fmtDT(d.deadline))}`:''}</span><button class="btn sm" data-dd="${esc(d.id)}">Löschen</button></div>`).join('')||'<p class="note">Noch keine Tage.</p>';
+ $('#dayRows').innerHTML=[...S.days].reverse().slice(0,30).map(d=>`<div class="row"><span class="pill p${esc(d.team)}">${esc(d.team)}</span><span class="grow">${esc(fmt(d.date))}${d.places?` · ${+d.places} Plätze`:''}${d.deadline?` · Frist ${esc(fmtDT(d.deadline))}`:''}</span>${d.date>=today?`<button class="btn sm" data-ann="${esc(d.id)}">Ankündigen</button>`:''}<button class="btn sm" data-dd="${esc(d.id)}">Löschen</button></div>`).join('')||'<p class="note">Noch keine Tage.</p>';
  $('#roleNote').textContent=isAdmin?'Jede Person, die sich einmal angemeldet hat, steht hier. Als Admin kannst du Rollen vergeben.':'Nur Admins können Rollen ändern.';
  const rl={admin:'Admin',vorstand:'Vorstand',eltern:'Eltern'};
  $('#userRows').innerHTML=S.profiles.map(p=>`<div class="row"><span class="grow" style="overflow-wrap:anywhere">${esc(p.email)}${p.id===session.user.id?' (du)':''}</span>${isAdmin?`<select data-role="${esc(p.id)}" aria-label="Rolle von ${esc(p.email)}">${Object.keys(rl).map(r=>`<option value="${r}"${p.role===r?' selected':''}>${rl[r]}</option>`).join('')}</select>`:`<b>${esc(rl[p.role]||p.role)}</b>`}</div>`).join('');
@@ -433,6 +433,34 @@ const run=async p=>{const {error}=await p;if(error)throw error};
 /* ───── Aktionen ───── */
 $('#me').onchange=e=>{me=e.target.value;try{localStorage.setItem('nb-me',me)}catch(_){}render()};
 
+/* ───── Teilen (Signal & Co.) ───── */
+const appLink=()=>location.origin+location.pathname;
+const other=t=>t==='A'?'B':'A';
+function statusText(day){
+ const r=roster(day),n=a=>a.map(name).join(', ')||'–';
+ const left=Math.max(0,r.places-r.need.length-r.open.length-r.winners.length);
+ let t=`Notbetreuung ${fmt(day.date)} – Team ${day.team} (${r.places} Plätze)\n\nKommt: ${n(r.need)}\nNoch keine Rückmeldung: ${n(r.open)}\nKein Bedarf: ${n(r.none)}`;
+ if(r.winners.length)t+=`\nFreier Platz an: ${n(r.winners)}`;
+ if(r.needDraw)t+=`\nAnfragen: ${n(r.appl)} – es wird gelost (${r.free} ${r.free===1?'Platz':'Plätze'})`;
+ else if(r.waiting.length)t+=`\nNachrückliste: ${r.waiting.map((id,i)=>(i+1)+'. '+name(id)).join(', ')}`;
+ if(left>0&&!r.needDraw)t+=`\n\n${left} ${left===1?'Platz ist':'Plätze sind'} frei – Kinder aus Team ${other(day.team)} können in der App anfragen.`;
+ if(r.open.length&&day.deadline)t+=`\n\nBitte bis ${fmtDT(day.deadline)} zurückmelden.`;
+ return t+`\n\n${appLink()}`;
+}
+function announceText(day){
+ const r=roster(day);
+ let t=`Neuer Notbetreuungstag: ${fmt(day.date)}\nTeam ${day.team} ist dran (${r.places} Plätze).`;
+ if(day.note)t+=`\nHinweis: ${day.note}`;
+ t+=`\n\nBitte ${day.deadline?'bis '+fmtDT(day.deadline)+' ':''}in der App „Kommt“ oder „Kein Bedarf“ wählen. Jedes „Kein Bedarf“ macht einen Platz frei, den Kinder aus Team ${other(day.team)} anfragen können.`;
+ return t+`\n\n${appLink()}`;
+}
+async function shareText(t){
+ if(navigator.share&&matchMedia('(pointer:coarse)').matches){
+  try{await navigator.share({text:t});return}catch(e){if(e?.name==='AbortError')return}
+ }
+ try{await navigator.clipboard.writeText(t);toast('Text kopiert – jetzt in der Signal-Gruppe einfügen.')}catch(_){toast('Teilen ging nicht.')}
+}
+
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if('set' in d){const k=me,day=d.d;
@@ -440,11 +468,8 @@ document.addEventListener('click',e=>{
  if(d.swap){location.hash='tausch';setTimeout(()=>{$('#swD1').value=d.swap;renderSwaps()},0)}
  if(d.draw)act(()=>run(sb.rpc('do_draw',{p_day:d.draw})),'Gelost! Das Ergebnis sehen jetzt alle.');
  if(d.undraw)act(()=>run(sb.from('draws').delete().eq('day_id',d.undraw)),'Losergebnis zurückgesetzt.');
- if(d.copy){
-  const day=dayBy(d.copy),r=roster(day),n=a=>a.map(name).join(', ')||'–';
-  const t=`Notbetreuung ${fmt(day.date)} (Team ${day.team}, ${r.places} Plätze)\nKommt: ${n(r.need)}\nNoch offen: ${n(r.open)}\nKein Bedarf: ${n(r.none)}\nFreie Plätze an: ${n(r.winners)}\n${r.needDraw?'Anfragen (Los steht aus)':'Nachrückliste'}: ${n(r.needDraw?r.appl:r.waiting)}`;
-  navigator.clipboard.writeText(t).then(()=>toast('Kopiert – z. B. in den Eltern-Chat einfügen.'),()=>toast('Kopieren ging nicht.'));
- }
+ if(d.share)shareText(statusText(dayBy(d.share)));
+ if(d.ann)shareText(announceText(dayBy(d.ann)));
  if(d.swx)act(()=>run(sb.rpc('cancel_swap',{p_id:d.swx})),'Erledigt.');
  if(d.swa)act(()=>run(sb.rpc('accept_swap',{p_id:d.swa,p_kid:me})),'Tausch vereinbart!');
  if(d.kt){const k=kidBy(d.kt);act(()=>run(sb.from('kids').update({team:k.team==='A'?'B':'A'}).eq('id',d.kt)))}
@@ -476,7 +501,7 @@ $('#fName').onsubmit=e=>{e.preventDefault();act(()=>run(sb.from('settings').upda
 $('#fKid').onsubmit=e=>{e.preventDefault();const n=$('#inKid').value.trim();if(!n)return;
  act(()=>run(sb.from('kids').insert({name:n,team:$('#inTeam').value})),'Kind angelegt.');$('#inKid').value='';$('#inKid').focus()};
 $('#fDay').onsubmit=e=>{e.preventDefault();const date=$('#inDate').value;if(!date)return;const dl=$('#inDead').value;
- act(()=>run(sb.from('days').upsert({id:date,team:$('#inDTeam').value,places:+$('#inPlaces').value||null,deadline:dl?new Date(dl).toISOString():null,note:$('#inNote').value.trim()})),'Tag angelegt.')
+ act(()=>run(sb.from('days').upsert({id:date,team:$('#inDTeam').value,places:+$('#inPlaces').value||null,deadline:dl?new Date(dl).toISOString():null,note:$('#inNote').value.trim()})),'Tag angelegt. Mit „Ankündigen“ kannst du ihn in die Signal-Gruppe schicken.')
  .then(()=>{$('#inDTeam').value=$('#inDTeam').value==='A'?'B':'A'})};
 
 /* ───── Anmeldung ───── */
